@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill-rule="evenodd">
+<title>Orotone</title>
+<defs><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="128" y1="96" x2="384" y2="416"><stop stop-color="#F4D78D"/><stop offset=".54" stop-color="#E0B34F"/><stop offset="1" stop-color="#B78427"/></linearGradient></defs>
+<path fill="url(#gold)" transform="translate(-50.1961 -50.1961) scale(1.1961)" d="M256 52 A204 204 0 1 1 256 460 A204 204 0 1 1 256 52 Z M120 218 A22 22 0 0 1 142 240 V272 A22 22 0 0 1 98 272 V240 A22 22 0 0 1 120 218 Z M188 134 A22 22 0 0 1 210 156 V356 A22 22 0 0 1 166 356 V156 A22 22 0 0 1 188 134 Z M256 178 A22 22 0 0 1 278 200 V312 A22 22 0 0 1 234 312 V200 A22 22 0 0 1 256 178 Z M324 158 A22 22 0 0 1 346 180 V332 A22 22 0 0 1 302 332 V180 A22 22 0 0 1 324 158 Z M392 208 A22 22 0 0 1 414 230 V282 A22 22 0 0 1 370 282 V230 A22 22 0 0 1 392 208 Z"/>
+</svg>

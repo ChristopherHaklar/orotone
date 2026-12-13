@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" alt="" width="112"></p>
+<p align="center"><img src="assets/banner.svg" alt="" width="100%"></p>
 
 <h1 align="center">orotone</h1>
 
