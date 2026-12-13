@@ -1,15 +1,15 @@
 import { getSelectionText } from './selection.js';
 import {
   CONTEXTS, activeCount, activeRules, builtinChanges, cleanEntry, defaultFor, examplesFor, expandAbbreviations,
-  exportAbbreviations, importAbbreviations, isUsableAbbreviation, joinSentences, listAbbreviations, loadAbbreviations, ordinalDates,
+  exportAbbreviations, importAbbreviations, isUsableAbbreviation, joinSentences, listAbbreviations, loadAbbreviations, ordinalDates, zipCodes,
   putAbbreviation, removeAbbreviation, restoreBuiltins, restoreDefault, saveAbbreviations, setEnabled,
 } from './abbreviations.js';
 import {
-  applyPronunciations, loadPronunciations, savePronunciations, previewInput, isUsable, PHONEME_FORBIDDEN,
+  applyPronunciations, loadPronunciations, savePronunciations, previewInput, isUsable, PHONEME_FORBIDDEN, normalizePhonemes,
   exportPronunciations, importPronunciations,
 } from './pronunciations.js';
 
-const DEFAULTS = { server: 'http://localhost:8000/v1', voice: 'af_heart', speed: 1.5, follow: true, usePronunciations: true, expandAbbreviations: true, ordinalDates: true };
+const DEFAULTS = { server: 'http://localhost:8000/v1', voice: 'af_heart', speed: 1.5, follow: true, usePronunciations: true, expandAbbreviations: true, ordinalDates: true, zipDigits: true };
 const FALLBACK_VOICES = [
   { voice: 'af_heart', lang: 'en-US' },
   { voice: 'jf_alpha', lang: 'ja-JP' },
@@ -142,6 +142,7 @@ function fetchAudio(sentence, signal) {
   if (settings.expandAbbreviations && langs.has('en')) {
     input = expandAbbreviations(input, abbrRules);
     if (settings.ordinalDates) input = ordinalDates(input);
+    if (settings.zipDigits) input = zipCodes(input);
   }
   return synthesize(input, settings.voice, signal);
 }
@@ -164,7 +165,8 @@ function startFetch(i) {
 
 function getAudio(i) {
   let entry = cache.get(i);
-  if (!entry || entry.failed) entry = startFetch(i);
+  if (entry?.stale) dropEntry(entry);
+  if (!entry || entry.failed || entry.stale) entry = startFetch(i);
   return entry.promise;
 }
 
@@ -192,8 +194,8 @@ function pump() {
 
 function invalidateAudio() {
   for (const [i, entry] of cache) {
-    // Keep the sentence that's playing so it can finish; everything else refetches
-    if (i === playingIndex) continue;
+    // Keep the sentence that's playing so it can finish, but refetch it if it's played again
+    if (i === playingIndex) { entry.stale = true; continue; }
     dropEntry(entry);
     cache.delete(i);
   }
@@ -515,6 +517,7 @@ function syncSwitches() {
   $('abbr-builtin').classList.toggle('dimmed', !settings.expandAbbreviations);
   $('abbr-custom').classList.toggle('dimmed', !settings.expandAbbreviations);
   $('dates-row').classList.toggle('dimmed', !settings.expandAbbreviations);
+  $('zip-row').classList.toggle('dimmed', !settings.expandAbbreviations);
   $('pron-list').classList.toggle('dimmed', !settings.usePronunciations);
 }
 for (const input of document.querySelectorAll('input[data-setting]')) {
@@ -826,7 +829,7 @@ function validate() {
   if (entry.lang === 'en' && ph) {
     if (PHONEME_FORBIDDEN.test(ph)) warning = 'Phonemes can’t contain [ ] ( ) or /.';
     else if (alphabet) {
-      const unknown = [...new Set([...ph].filter((c) => !alphabet.includes(c)))];
+      const unknown = [...new Set([...normalizePhonemes(ph)].filter((c) => !alphabet.includes(c)))];
       if (unknown.length) warning = `Kokoro will skip these unknown symbols: ${unknown.join(' ')}`;
     }
   }
@@ -853,7 +856,7 @@ pron.editView.addEventListener('submit', async (e) => {
   if (pron.save.disabled) return;
   entry.phrase = entry.phrase.trim();
   entry.soundsLike = entry.soundsLike.trim();
-  entry.phonemes = entry.lang === 'en' ? entry.phonemes.trim() : '';
+  entry.phonemes = entry.lang === 'en' ? normalizePhonemes(entry.phonemes) : '';
   entry.id = editing ?? crypto.randomUUID();
   const key = entry.phrase.toLowerCase();
   const rest = pronunciations.filter((x) => x.id !== entry.id && !(x.lang === entry.lang && x.phrase.trim().toLowerCase() === key));
@@ -1004,7 +1007,19 @@ function renderAbbrList() {
   const all = listAbbreviations(abbreviations);
   const shown = all.filter((e) => !q || [e.abbr, e.expansion, e.plural ?? ''].some((f) => f.toLowerCase().includes(q)));
   abbr.custom.replaceChildren(...shown.filter((e) => !e.builtin).sort((a, b) => a.abbr.localeCompare(b.abbr)).map(abbrRow));
-  abbr.builtin.replaceChildren(...shown.filter((e) => e.builtin).map(abbrRow));
+  const rows = [];
+  let group = null;
+  for (const entry of shown.filter((e) => e.builtin)) {
+    if (entry.group !== group) {
+      group = entry.group;
+      const head = document.createElement('li');
+      head.className = 'list-group';
+      head.textContent = group;
+      rows.push(head);
+    }
+    rows.push(abbrRow(entry));
+  }
+  abbr.builtin.replaceChildren(...rows);
   abbr.customEmpty.hidden = all.some((e) => !e.builtin);
   abbr.builtinEmpty.hidden = all.some((e) => e.builtin);
   const changes = builtinChanges(abbreviations);

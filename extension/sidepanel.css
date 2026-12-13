@@ -384,6 +384,17 @@ button.icon.playing { color: var(--accent); }
 #abbr-lists .list li { cursor: pointer; padding-right: 12px; }
 #abbr-lists .list li:hover { background: var(--hover); }
 #abbr-lists .list li.off .row-main { opacity: 0.55; }
+#abbr-lists .list li.list-group {
+  cursor: default;
+  padding: 6px 12px 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#abbr-lists .list li.list-group:hover { background: var(--surface); }
 .list.dimmed, .switch-row.dimmed { opacity: 0.55; }
 #abbr-restore-all { margin-top: 4px; }
 .examples { list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--muted); }

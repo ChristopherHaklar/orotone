@@ -19,12 +19,20 @@ export const CONTEXTS = {
   'before-number': 'Before a number',
   'after-number': 'After a number',
   'before-name': 'Before a capitalized word',
-  'after-name': 'After a capitalized word',
+  'after-name': 'After a capitalized word or numbered street',
+  'after-city': 'After a city (“Austin, TX”)',
+  'before-zip': 'Before a ZIP code',
 };
 
-const b = (id, abbr, expansion, when, extra = {}) => ({ id, abbr, expansion, when, ...extra });
-const month = (abbr, expansion) => b(`month-${abbr.toLowerCase()}`, `${abbr}.`, expansion, 'before-number', { optionalDot: true });
-const unit = (id, abbr, singular, plural, optionalDot = true) => b(id, abbr, singular, 'after-number', { plural, optionalDot });
+const b = (group, id, abbr, expansion, when, extra = {}) => ({ group, id, abbr, expansion, when, ...extra });
+const month = (abbr, expansion) => b('Dates', `month-${abbr.toLowerCase()}`, `${abbr}.`, expansion, 'before-number', { optionalDot: true });
+// Addresses often drop the period ("8 Oakmont Dr", "5th Ave"), so street words match without it
+const street = (id, abbr, expansion, when = 'after-name') => b('Streets & places', id, abbr, expansion, when, { optionalDot: true });
+const title = (id, abbr, expansion, when = 'before-name') => b('Titles & names', id, abbr, expansion, when);
+const unit = (id, abbr, singular, plural, optionalDot = true) => b('Units', id, abbr, singular, 'after-number', { plural, optionalDot });
+// Codes that are also everyday words ("OK", "OR", "IN", "HI", "ME") only expand before a ZIP code
+const AMBIGUOUS_STATES = new Set(['AL', 'CO', 'DE', 'HI', 'ID', 'IN', 'LA', 'MA', 'ME', 'OH', 'OK', 'OR', 'PA']);
+const state = (abbr, expansion) => b('States', `state-${abbr.toLowerCase()}`, abbr, expansion, AMBIGUOUS_STATES.has(abbr) ? 'before-zip' : 'after-city');
 
 // Only abbreviations misaki gets wrong. "No.", "Mrs.", "vs.", "e.g." and "lbs" it already reads well.
 export const BUILTIN_ABBREVIATIONS = [
@@ -33,46 +41,46 @@ export const BUILTIN_ABBREVIATIONS = [
   month('Jun', 'June'), month('Jul', 'July'), month('Aug', 'August'), month('Sep', 'September'),
   month('Sept', 'September'), month('Oct', 'October'), month('Nov', 'November'), month('Dec', 'December'),
 
-  b('saint', 'St.', 'Saint', 'before-name'),
-  b('street', 'St.', 'Street', 'after-name'),
-  b('avenue', 'Ave.', 'Avenue', 'always'),
-  b('boulevard', 'Blvd.', 'Boulevard', 'always'),
-  b('road', 'Rd.', 'Road', 'after-name'),
-  b('drive', 'Dr.', 'Drive', 'after-name'), // misaki always says "doctor"; Doctor before a name below
-  b('lane', 'Ln.', 'Lane', 'after-name'),
-  b('court', 'Ct.', 'Court', 'after-name'),
-  b('place', 'Pl.', 'Place', 'after-name'),
-  b('square', 'Sq.', 'Square', 'after-name'),
-  b('terrace', 'Ter.', 'Terrace', 'after-name'),
-  b('circle', 'Cir.', 'Circle', 'after-name'),
-  b('point', 'Pt.', 'Point', 'after-name'),
-  b('highway', 'Hwy.', 'Highway', 'always'),
-  b('parkway', 'Pkwy.', 'Parkway', 'always'),
-  b('mount', 'Mt.', 'Mount', 'before-name'),
-  b('fort', 'Ft.', 'Fort', 'before-name'),
+  street('saint', 'St.', 'Saint', 'before-name'),
+  street('street', 'St.', 'Street'),
+  street('avenue', 'Ave.', 'Avenue'),
+  street('boulevard', 'Blvd.', 'Boulevard', 'always'),
+  street('road', 'Rd.', 'Road'),
+  street('drive', 'Dr.', 'Drive'), // misaki always says "doctor"; Doctor before a name is under titles
+  street('lane', 'Ln.', 'Lane'),
+  street('court', 'Ct.', 'Court'),
+  street('place', 'Pl.', 'Place'),
+  street('square', 'Sq.', 'Square'),
+  street('terrace', 'Ter.', 'Terrace'),
+  street('circle', 'Cir.', 'Circle'),
+  street('point', 'Pt.', 'Point'),
+  street('highway', 'Hwy.', 'Highway', 'always'),
+  street('parkway', 'Pkwy.', 'Parkway', 'always'),
+  street('mount', 'Mt.', 'Mount', 'before-name'),
+  street('fort', 'Ft.', 'Fort', 'before-name'),
 
-  b('doctor', 'Dr.', 'Doctor', 'before-name'),
-  b('junior', 'Jr.', 'Junior', 'always'),
-  b('senior', 'Sr.', 'Senior', 'always'),
-  b('governor', 'Gov.', 'Governor', 'before-name'),
-  b('senator', 'Sen.', 'Senator', 'before-name'),
-  b('representative', 'Rep.', 'Representative', 'before-name'),
-  b('general', 'Gen.', 'General', 'before-name'),
-  b('captain', 'Capt.', 'Captain', 'before-name'),
-  b('lieutenant', 'Lt.', 'Lieutenant', 'before-name'),
-  b('sergeant', 'Sgt.', 'Sergeant', 'before-name'),
-  b('professor', 'Prof.', 'Professor', 'before-name'),
+  { ...title('doctor', 'Dr.', 'Doctor'), optionalDot: true },
+  title('junior', 'Jr.', 'Junior', 'always'),
+  title('senior', 'Sr.', 'Senior', 'always'),
+  title('governor', 'Gov.', 'Governor'),
+  title('senator', 'Sen.', 'Senator'),
+  title('representative', 'Rep.', 'Representative'),
+  title('general', 'Gen.', 'General'),
+  title('captain', 'Capt.', 'Captain'),
+  title('lieutenant', 'Lt.', 'Lieutenant'),
+  title('sergeant', 'Sgt.', 'Sergeant'),
+  title('professor', 'Prof.', 'Professor'),
 
-  b('incorporated', 'Inc.', 'Incorporated', 'always'),
-  b('limited', 'Ltd.', 'Limited', 'always'),
-  b('department', 'Dept.', 'Department', 'always'),
-  b('university', 'Univ.', 'University', 'always'),
-  b('approximately', 'approx.', 'approximately', 'always'),
+  b('Organizations', 'incorporated', 'Inc.', 'Incorporated', 'always'),
+  b('Organizations', 'limited', 'Ltd.', 'Limited', 'always'),
+  b('Organizations', 'department', 'Dept.', 'Department', 'always'),
+  b('Organizations', 'university', 'Univ.', 'University', 'always'),
 
-  b('volume', 'vol.', 'volume', 'before-number'),
-  b('chapter', 'ch.', 'chapter', 'before-number'),
-  b('figure', 'fig.', 'figure', 'before-number'),
-  b('pages', 'pp.', 'pages', 'before-number'),
+  b('References', 'approximately', 'approx.', 'approximately', 'always'),
+  b('References', 'volume', 'vol.', 'volume', 'before-number'),
+  b('References', 'chapter', 'ch.', 'chapter', 'before-number'),
+  b('References', 'figure', 'fig.', 'figure', 'before-number'),
+  b('References', 'pages', 'pp.', 'pages', 'before-number'),
 
   unit('square-feet', 'sq. ft.', 'square foot', 'square feet'),
   unit('feet', 'ft.', 'foot', 'feet'),
@@ -90,6 +98,20 @@ export const BUILTIN_ABBREVIATIONS = [
   unit('minute', 'min.', 'minute', 'minutes'),
   unit('minutes', 'mins.', 'minute', 'minutes'),
   unit('seconds', 'sec.', 'second', 'seconds'),
+
+  state('AL', 'Alabama'), state('AK', 'Alaska'), state('AZ', 'Arizona'), state('AR', 'Arkansas'),
+  state('CA', 'California'), state('CO', 'Colorado'), state('CT', 'Connecticut'), state('DE', 'Delaware'),
+  state('FL', 'Florida'), state('GA', 'Georgia'), state('HI', 'Hawaii'), state('ID', 'Idaho'),
+  state('IL', 'Illinois'), state('IN', 'Indiana'), state('IA', 'Iowa'), state('KS', 'Kansas'),
+  state('KY', 'Kentucky'), state('LA', 'Louisiana'), state('ME', 'Maine'), state('MD', 'Maryland'),
+  state('MA', 'Massachusetts'), state('MI', 'Michigan'), state('MN', 'Minnesota'), state('MS', 'Mississippi'),
+  state('MO', 'Missouri'), state('MT', 'Montana'), state('NE', 'Nebraska'), state('NV', 'Nevada'),
+  state('NH', 'New Hampshire'), state('NJ', 'New Jersey'), state('NM', 'New Mexico'), state('NY', 'New York'),
+  state('NC', 'North Carolina'), state('ND', 'North Dakota'), state('OH', 'Ohio'), state('OK', 'Oklahoma'),
+  state('OR', 'Oregon'), state('PA', 'Pennsylvania'), state('RI', 'Rhode Island'), state('SC', 'South Carolina'),
+  state('SD', 'South Dakota'), state('TN', 'Tennessee'), state('TX', 'Texas'), state('UT', 'Utah'),
+  state('VT', 'Vermont'), state('VA', 'Virginia'), state('WA', 'Washington'), state('WV', 'West Virginia'),
+  state('WI', 'Wisconsin'), state('WY', 'Wyoming'),
 ];
 const BUILTIN_BY_ID = new Map(BUILTIN_ABBREVIATIONS.map((e) => [e.id, e]));
 
@@ -124,7 +146,7 @@ export function saveAbbreviations(state) {
 export function listAbbreviations(state) {
   const builtins = BUILTIN_ABBREVIATIONS.filter((e) => !state.removed.includes(e.id)).map((e) => {
     const edit = state.edits[e.id];
-    return { ...cleanEntry(edit ?? e), id: e.id, builtin: true, edited: !!edit, enabled: !state.disabled.includes(e.id) };
+    return { ...cleanEntry(edit ?? e), id: e.id, group: e.group, builtin: true, edited: !!edit, enabled: !state.disabled.includes(e.id) };
   });
   const custom = state.custom.map((e) => ({ ...cleanEntry(e), id: e.id, builtin: false, edited: false, enabled: !state.disabled.includes(e.id) }));
   return [...builtins, ...custom];
@@ -180,7 +202,7 @@ export function restoreBuiltins(state) {
 }
 
 export function exportAbbreviations(state) {
-  const entries = listAbbreviations(state).map(({ id, builtin, edited, ...rest }) => rest);
+  const entries = listAbbreviations(state).map(({ id, group, builtin, edited, ...rest }) => rest);
   return JSON.stringify({ format: FORMAT, version: 1, entries }, null, 2);
 }
 
@@ -245,7 +267,9 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Context entries run first, so "St. Paul St." becomes "Saint Paul Street" and "Visit St. Paul"
 // prefers Saint over Street. Longer abbreviations go first, so "sq. ft." wins over "ft.".
-const PRIORITY = ['before-number', 'after-number', 'before-name', 'after-name', 'always'];
+const PRIORITY = ['before-zip', 'after-city', 'before-number', 'after-number', 'before-name', 'after-name', 'always'];
+
+const ZIP = '\\s+\\d{5}(?:-\\d{4})?(?!\\d)';
 
 function compile(entry) {
   const { abbr, expansion, plural, when, optionalDot } = cleanEntry(entry);
@@ -257,11 +281,16 @@ function compile(entry) {
   const before = {
     // The number and what separates it are captured, for "1 ft." and "6-ft. fence" (singular)
     'after-number': '(?<=(?<![\\d.,])(?<num>\\d[\\d,]*(?:\\.\\d+)?)(?<sep>\\s*-?\\s*))',
-    'after-name': "(?<=\\p{Lu}[\\p{L}'’-]*\\s+)",
+    // "Oakmont Dr", or a numbered street: "5th Ave", "42nd St"
+    'after-name': `(?<=(?:\\p{Lu}[\\p{L}'’-]*|\\d+(?:st|nd|rd|th)|[${PUA}])\\s+)`,
+    'after-city': `(?<=(?:\\p{Lu}[\\p{L}'’.-]*|[${PUA}]),\\s*)`,
   }[when] ?? '';
   const after = {
     'before-number': '(?=\\s+\\d)',
-    'before-name': `(?=\\s+(?!(?:${STARTERS.join('|')})(?![\\p{L}\\p{N}]))\\p{Lu})`,
+    'before-name': `(?=\\s+(?!(?:${STARTERS.join('|')})(?![\\p{L}\\p{N}]))[\\p{Lu}${PUA}])`,
+    // Followed by a ZIP code, or ending the clause: "Austin, TX 78701", "Austin, TX."
+    'after-city': `(?=${ZIP}|\\s*(?:$|[,.;:!?)]))`,
+    'before-zip': `(?=${ZIP})`,
   }[when] ?? '';
   return { re: new RegExp(`${before}${start}${body}${end}${after}`, 'gu'), expansion, plural };
 }
@@ -275,15 +304,25 @@ export function activeRules(state) {
   return [...custom, ...builtin].map(compile);
 }
 
-// Inline overrides such as [Orotone](/ˈɔɹətˌOn/) are passed through untouched
-const OVERRIDE_RE = /(\[[^\]]*\]\(\/[^)]*\/\))/;
+// Inline overrides such as [Orotone](/ˈɔɹətˌOn/) must pass through untouched, but still count as
+// context: in "[Los Angeles](/…/), CA" the override is the city before the state. Each one is swapped
+// for a private-use placeholder while the rules run, and the rules accept a placeholder anywhere they
+// look for a capitalized word.
+const OVERRIDE_RE = /\[[^\]]*\]\(\/[^)]*\/\)/g;
+const PUA = '\\uE000-\\uF8FF';
+const PUA_RE = /[-]/g;
+
+function protect(text, fn) {
+  const saved = [];
+  const masked = text.replace(PUA_RE, '').replace(OVERRIDE_RE, (m) => String.fromCharCode(0xE000 + saved.push(m) - 1));
+  return fn(masked).replace(PUA_RE, (c) => saved[c.charCodeAt(0) - 0xE000] ?? '');
+}
 
 export function expandAbbreviations(text, rules) {
   if (!rules.length) return text;
-  const parts = text.split(OVERRIDE_RE); // odd indexes are the overrides
-  for (let i = 0; i < parts.length; i += 2) {
+  return protect(text, (t) => {
     for (const { re, expansion, plural } of rules) {
-      parts[i] = parts[i].replace(re, (match, ...args) => {
+      t = t.replace(re, (match, ...args) => {
         const groups = typeof args.at(-1) === 'object' ? args.at(-1) : null;
         const whole = groups ? args.at(-2) : args.at(-1);
         const offset = groups ? args.at(-3) : args.at(-2);
@@ -291,12 +330,12 @@ export function expandAbbreviations(text, rules) {
         const word = plural && !singular ? plural : expansion;
         // The period is dropped mid-sentence ("Nov. 12" would pause like a full stop), but kept
         // when the abbreviation ends the sentence ("on Elm Ave.")
-        const ends = match.endsWith('.') && i === parts.length - 1 && /^["'”’)\]]*\s*$/.test(whole.slice(offset + match.length));
+        const ends = match.endsWith('.') && /^["'”’)\]]*\s*$/.test(whole.slice(offset + match.length));
         return ends ? `${word}.` : word;
       });
     }
-  }
-  return parts.join('');
+    return t;
+  });
 }
 
 // ---------- dates ----------
@@ -315,16 +354,24 @@ function ordinal(day) {
 }
 
 export function ordinalDates(text) {
-  const parts = text.split(OVERRIDE_RE);
-  for (let i = 0; i < parts.length; i += 2) {
-    parts[i] = parts[i].replace(DATE_RE, (match, month, space, day, dash, end) => {
-      const first = ordinal(day);
-      const last = end === undefined ? '' : ordinal(end);
-      if (!first || last === null) return match;
-      return `${month}${space}${first}${dash ?? ''}${last}`;
-    });
-  }
-  return parts.join('');
+  return protect(text, (t) => t.replace(DATE_RE, (match, month, space, day, dash, end) => {
+    const first = ordinal(day);
+    const last = end === undefined ? '' : ordinal(end);
+    if (!first || last === null) return match;
+    return `${month}${space}${first}${dash ?? ''}${last}`;
+  }));
+}
+
+// ---------- ZIP codes ----------
+
+// "CA 90049" is read "ninety thousand forty-nine"; a ZIP code is said digit by digit. Only five
+// digits (with an optional +4) after a state, as a code or a name, count as a ZIP code.
+const STATE_NAMES = BUILTIN_ABBREVIATIONS.filter((e) => e.group === 'States').map((e) => e.expansion);
+const ZIP_RE = new RegExp(`(?<=(?:\\b[A-Z]{2}|\\b(?:${STATE_NAMES.join('|')})),?\\s+)(\\d{5})(?:-(\\d{4}))?(?![\\d-])`, 'g');
+const digits = (s) => [...s].join(' ');
+
+export function zipCodes(text) {
+  return protect(text, (t) => t.replace(ZIP_RE, (_, zip, plus4) => (plus4 ? `${digits(zip)}, ${digits(plus4)}` : digits(zip))));
 }
 
 const SAMPLE = {
@@ -333,6 +380,8 @@ const SAMPLE = {
   'after-number': (a) => [`5 ${a}`, `1 ${a}`],
   'before-name': (a) => [`${a} Smith`],
   'after-name': (a) => [`Elm ${a}`],
+  'after-city': (a) => [`Austin, ${a}`],
+  'before-zip': (a) => [`${a} 90049`],
 };
 
 // Examples of an entry in use, for the editor: [["5 ft.", "5 feet"], ["1 ft.", "1 foot"]]
@@ -340,5 +389,10 @@ export function examplesFor(entry) {
   const rule = cleanEntry(entry);
   const samples = SAMPLE[rule.when](rule.abbr);
   if (!rule.plural) samples.splice(1);
-  return samples.map((s) => [s, expandAbbreviations(`${s} x`, [compile(rule)]).slice(0, -2)]);
+  return samples.map((s) => {
+    let out = expandAbbreviations(s, [compile(rule)]);
+    // An abbreviation at the very end keeps its sentence-ending period; the example has none
+    if (s.endsWith(rule.abbr) && rule.abbr.endsWith('.') && out.endsWith('.') && out !== s) out = out.slice(0, -1);
+    return [s, out];
+  });
 }

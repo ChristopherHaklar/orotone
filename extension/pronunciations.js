@@ -8,6 +8,13 @@ const PUA_RE = /[-]/g;
 
 export const PHONEME_FORBIDDEN = /[[\]()/]/;
 
+// Common IPA spellings mapped to the symbols Kokoro was trained on: it has single-character
+// affricates (ʤ ʧ) and IPA ɡ, and lacks ASCII g, ɝ and dark ɫ
+const IPA_TO_KOKORO = [[/dʒ/g, 'ʤ'], [/tʃ/g, 'ʧ'], [/g/g, 'ɡ'], [/ɝ/g, 'ɜɹ'], [/ɫ/g, 'l']];
+export function normalizePhonemes(phonemes) {
+  return IPA_TO_KOKORO.reduce((p, [re, to]) => p.replace(re, to), phonemes.trim());
+}
+
 export async function loadPronunciations() {
   const { [KEY]: list = [] } = await chrome.storage.local.get(KEY);
   return list;
@@ -76,7 +83,7 @@ export function applyPronunciations(text, entries, langs) {
     text = text.replace(matcher(entry), (match) => {
       out.push(entry.lang === 'ja'
         ? entry.soundsLike.trim()
-        : `[${match.replace(/[[\]]/g, '')}](/${entry.phonemes.trim()}/)`);
+        : `[${match.replace(/[[\]]/g, '')}](/${normalizePhonemes(entry.phonemes)}/)`);
       return String.fromCharCode(PLACEHOLDER + out.length - 1);
     });
   }
@@ -87,5 +94,5 @@ export function applyPronunciations(text, entries, langs) {
 export function previewInput(entry, phonemes = entry.phonemes) {
   const phrase = entry.phrase.trim();
   if (entry.lang === 'ja') return entry.soundsLike?.trim() || phrase;
-  return phonemes?.trim() ? `[${phrase.replace(/[[\]]/g, '')}](/${phonemes.trim()}/)` : phrase;
+  return phonemes?.trim() ? `[${phrase.replace(/[[\]]/g, '')}](/${normalizePhonemes(phonemes)}/)` : phrase;
 }
